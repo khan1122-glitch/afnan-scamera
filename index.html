@@ -1,0 +1,142 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Afnan ktk HD camera </title>
+<style>
+    body {
+        font-family: Arial, sans-serif;
+        text-align: center;
+        background: #111;
+        color: white;
+        margin: 0;
+        padding: 20px;
+    }
+    video, canvas {
+        width: 90%;
+        max-width: 500px;
+        border-radius: 15px;
+        margin-top: 10px;
+        background: black;
+    }
+    .controls {
+        margin-top: 20px;
+    }
+    button {
+        padding: 10px 20px;
+        margin: 5px;
+        border: none;
+        border-radius: 8px;
+        background: #00bcd4;
+        color: white;
+        font-size: 16px;
+        cursor: pointer;
+    }
+    button:hover {
+        background: #0097a7;
+    }
+    .portrait {
+        filter: blur(3px) brightness(1.2);
+    }
+</style>
+</head>
+<body>
+<h1>Afnan ktk HD camera </h1>
+<video id="video" autoplay playsinline></video>
+<canvas id="canvas" style="display:none;"></canvas>
+<div class="controls">
+    <button onclick="setMode('photo')">Photo</button>
+    <button onclick="setMode('video')">Video</button>
+    <button onclick="setMode('portrait')">Portrait</button>
+    <br><br>
+    <button id="captureBtn">Capture</button>
+</div>
+<div id="output"></div>
+
+<script>
+    const video = document.getElementById('video');
+    const canvas = document.getElementById('canvas');
+    const output = document.getElementById('output');
+    const captureBtn = document.getElementById('captureBtn');
+
+    let mode = 'photo';
+    let mediaStream = null;
+    let mediaRecorder = null;
+    let chunks = [];
+
+    async function startCamera() {
+        try {
+            mediaStream = await navigator.mediaDevices.getUserMedia({ video: true, audio: true });
+            video.srcObject = mediaStream;
+        } catch (err) {
+            alert('Camera access denied or not available!');
+            console.error(err);
+        }
+    }
+
+    function setMode(selectedMode) {
+        mode = selectedMode;
+        if (mode === 'portrait') {
+            video.classList.add('portrait');
+        } else {
+            video.classList.remove('portrait');
+        }
+        if (mode === 'video') {
+            captureBtn.textContent = 'Start Recording';
+        } else {
+            captureBtn.textContent = 'Capture';
+        }
+    }
+
+    captureBtn.addEventListener('click', () => {
+        if (mode === 'photo' || mode === 'portrait') {
+            takePhoto();
+        } else if (mode === 'video') {
+            if (mediaRecorder && mediaRecorder.state === 'recording') {
+                mediaRecorder.stop();
+                captureBtn.textContent = 'Start Recording';
+            } else {
+                startRecording();
+            }
+        }
+    });
+
+    function takePhoto() {
+        canvas.style.display = 'block';
+        canvas.width = video.videoWidth;
+        canvas.height = video.videoHeight;
+        const ctx = canvas.getContext('2d');
+        ctx.drawImage(video, 0, 0);
+        const imageData = canvas.toDataURL('image/png');
+        const img = document.createElement('img');
+        img.src = imageData;
+        img.style.width = '200px';
+        img.style.margin = '10px';
+        output.appendChild(img);
+    }
+
+    function startRecording() {
+        chunks = [];
+        mediaRecorder = new MediaRecorder(mediaStream);
+        mediaRecorder.ondataavailable = e => chunks.push(e.data);
+        mediaRecorder.onstop = saveVideo;
+        mediaRecorder.start();
+        captureBtn.textContent = 'Stop Recording';
+    }
+
+    function saveVideo() {
+        const blob = new Blob(chunks, { type: 'video/mp4' });
+        const url = URL.createObjectURL(blob);
+        const a = document.createElement('a');
+        a.href = url;
+        a.download = 'video.mp4';
+        a.textContent = 'Download Video';
+        a.style.display = 'block';
+        output.appendChild(a);
+    }
+
+    startCamera();
+</script>
+</body>
+</html>
